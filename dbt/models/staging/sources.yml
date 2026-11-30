@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Raw landing layer populated losslessly by Airflow ingest_to_raw."
+    tables:
+      - name: transactions
+        description: "Raw transaction CSV rows partitioned by batch_date (all business columns stored verbatim as VARCHAR)."
+        columns:
+          - name: batch_date
+            description: "File delivery date parsed from transactions_YYYYMMDD.csv."
+            data_tests:
+              - not_null
+          - name: source_file
+            description: "Original CSV filename."
+            data_tests:
+              - not_null
+          - name: source_row_num
+            description: "1-based row number inside the CSV file (excluding header)."
+            data_tests:
+              - not_null
+          - name: raw_payload
+            description: "JSON snapshot of the original CSV row for auditability."
+            data_tests:
+              - not_null
+

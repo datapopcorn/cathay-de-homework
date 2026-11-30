@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: "Valid deduplicated transaction fact table using Latest-State semantics (latest batch_date and source_row_num wins per transaction_id). Exported as output/transactions.csv."
+    columns:
+      - name: transaction_id
+        description: "Unique transaction identifier."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Customer identifier."
+        data_tests:
+          - not_null
+      - name: transaction_time
+        description: "Standardized transaction timestamp."
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: "Derived transaction date (DATE)."
+        data_tests:
+          - not_null
+      - name: amount
+        description: "Exact DECIMAL(18, 2) transaction amount (negative refunds and zero amounts allowed)."
+        data_tests:
+          - not_null
+      - name: status
+        description: "Transaction status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['SUCCESS', 'FAILED', 'PENDING']
+      - name: currency
+        description: "Currency code (TWD, USD, or UNKNOWN when legacy file lacked currency column)."
+        data_tests:
+          - not_null
+      - name: batch_date
+        description: "Latest batch_date that provided the winning record for this transaction_id."
+        data_tests:
+          - not_null
+
+  - name: mart_daily_summary
+    description: "Daily successful transaction summary grouped by (transaction_date, currency), incrementally recalculated for involved dates plus a 2-day calendar lookback window. Exported as output/daily_summary.csv."
+    columns:
+      - name: transaction_date
+        description: "Transaction date (YYYY-MM-DD)."
+        data_tests:
+          - not_null
+      - name: currency
+        description: "Transaction currency (TWD, USD, or UNKNOWN)."
+        data_tests:
+          - not_null
+      - name: transaction_count
+        description: "Count of valid deduplicated SUCCESS transactions."
+        data_tests:
+          - not_null
+      - name: total_amount
+        description: "Exact DECIMAL(18, 2) sum of valid deduplicated SUCCESS transactions."
+        data_tests:
+          - not_null
+      - name: updated_at
+        description: "Timestamp of the most recent recalculation."
+        data_tests:
+          - not_null
+
+  - name: mart_quarantine_transactions
+    description: "Anomalous / rejected transaction records preserved with error codes and raw payloads for ops triage and upstream feedback. Exported as output/quarantine_transactions.csv."
+    columns:
+      - name: batch_date
+        description: "Batch delivery date."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Source CSV filename."
+        data_tests:
+          - not_null
+      - name: source_row_num
+        description: "1-based row number in the CSV file."
+        data_tests:
+          - not_null
+      - name: error_code
+        description: "Standardized anomaly classification code."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - 'MISSING_TRANSACTION_ID'
+                - 'MISSING_CUSTOMER_ID'
+                - 'INVALID_TRANSACTION_TIME'
+                - 'FUTURE_TRANSACTION_DATE'
+                - 'MISSING_OR_INVALID_AMOUNT'
+                - 'MISSING_STATUS'
+                - 'INTRA_FILE_PK_CONFLICT'
+      - name: error_detail
+        description: "Human-readable anomaly explanation."
+        data_tests:
+          - not_null
+      - name: raw_payload
+        description: "Verbatim JSON payload of the rejected CSV row."
+        data_tests:
+          - not_null

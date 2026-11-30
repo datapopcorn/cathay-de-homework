@@ -1,0 +1,25 @@
+{
+  "severity": "WARNING",
+  "event_type": "SCHEMA_DRIFT_MISSING_CURRENCY",
+  "message": "Missing evolved column 'currency' (5-column legacy schema); dbt staging will assign 'UNKNOWN' without assuming TWD.",
+  "dag_id": "daily_transaction_pipeline",
+  "run_id": "manual__2026-11-29T17:50:07+00:00",
+  "task_id": "ingest_to_raw",
+  "batch_date": "2026-06-02",
+  "try_number": 1,
+  "file_path": "/opt/airflow/airflow_input/transactions_20260602.csv",
+  "file_size_bytes": 336,
+  "details": {
+    "source_file": "transactions_20260602.csv",
+    "schema_columns": [
+      "transaction_id",
+      "customer_id",
+      "transaction_time",
+      "amount",
+      "status"
+    ]
+  },
+  "log_url": "http://localhost:8080/dags/daily_transaction_pipeline/grid?dag_run_id=manual__2026-11-29T17%3A50%3A07%2B00%3A00&task_id=ingest_to_raw&base_date=2026-11-29T17%3A50%3A07%2B0000&tab=logs",
+  "alert_id": "9c87f5a7-38a5-4dfe-9af6-4b0ca25de4dc",
+  "timestamp_utc8": "2026-11-30T01:50:09+08:00"
+}

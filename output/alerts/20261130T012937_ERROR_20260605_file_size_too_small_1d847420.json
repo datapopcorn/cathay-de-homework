@@ -1,0 +1,21 @@
+{
+  "severity": "ERROR",
+  "event_type": "FILE_SIZE_TOO_SMALL",
+  "message": "File 'transactions_20260605.csv' size is 5 bytes, which is below the minimum threshold of 50 bytes.",
+  "dag_id": "daily_transaction_pipeline",
+  "run_id": "backfill__2026-06-04T16:30:00+00:00",
+  "task_id": "discover_and_validate_files",
+  "batch_date": "2026-06-05",
+  "try_number": 1,
+  "file_path": "/opt/airflow/airflow_fail/transactions_20260605.csv",
+  "file_size_bytes": 5,
+  "details": {
+    "execution_mode": "backfill",
+    "source_file": "transactions_20260605.csv",
+    "schema_columns": [],
+    "archived_to": "/opt/airflow/airflow_fail/transactions_20260605.csv"
+  },
+  "log_url": "http://localhost:8080/dags/daily_transaction_pipeline/grid?dag_run_id=backfill__2026-06-04T16%3A30%3A00%2B00%3A00&task_id=discover_and_validate_files&base_date=2026-06-04T16%3A30%3A00%2B0000&tab=logs",
+  "alert_id": "1d847420-980a-4fb4-87a3-596f139821d6",
+  "timestamp_utc8": "2026-11-30T01:29:37+08:00"
+}

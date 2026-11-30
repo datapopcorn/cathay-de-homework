@@ -1,0 +1,17 @@
+# Build context is ./airflow; runtime code, logs, and CSV folders are bind-mounted
+# via docker-compose.yml and do not need to be sent to the Docker daemon during build.
+
+logs/
+airflow_input/
+airflow_success/
+airflow_fail/
+dags/
+src/
+plugins/
+
+# Python & OS artifacts
+**/__pycache__/
+**/*.py[cod]
+.DS_Store
+.env
+

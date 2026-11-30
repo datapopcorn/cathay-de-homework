@@ -1,0 +1,20 @@
+name: "cathay_transactions"
+version: "1.0.0"
+config-version: 2
+
+profile: "cathay_transactions"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  batch_dates: []
+  run_id: "manual_cli"
+  lookback_days: 2

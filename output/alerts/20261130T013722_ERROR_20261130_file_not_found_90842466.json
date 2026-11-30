@@ -1,0 +1,21 @@
+{
+  "severity": "ERROR",
+  "event_type": "FILE_NOT_FOUND",
+  "message": "transactions_20261130.csv was not found in airflow_input/ (nor in airflow_success/ or airflow_fail/).",
+  "dag_id": "daily_transaction_pipeline",
+  "run_id": "scheduled__2026-11-29T16:30:00+00:00",
+  "task_id": "discover_and_validate_files",
+  "batch_date": "2026-11-30",
+  "try_number": 1,
+  "file_path": "/opt/airflow/airflow_input/transactions_20261130.csv",
+  "file_size_bytes": null,
+  "details": {
+    "execution_mode": "scheduled",
+    "source_file": "transactions_20261130.csv",
+    "schema_columns": [],
+    "archived_to": "/opt/airflow/airflow_input/transactions_20261130.csv"
+  },
+  "log_url": "http://localhost:8080/dags/daily_transaction_pipeline/grid?dag_run_id=scheduled__2026-11-29T16%3A30%3A00%2B00%3A00&task_id=discover_and_validate_files&base_date=2026-11-29T16%3A30%3A00%2B0000&tab=logs",
+  "alert_id": "90842466-dba0-4052-8320-f7b93da49a4e",
+  "timestamp_utc8": "2026-11-30T01:37:22+08:00"
+}

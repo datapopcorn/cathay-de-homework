@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# DuckDB warehouse binary & WAL files (reproducible via warehouse-init + pipeline)
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+data/warehouse/*.duckdb.tmp
+
+# Airflow runtime logs & local state
+airflow/logs/
+airflow/plugins/__pycache__/
+
+# dbt build artifacts
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# OS
+.DS_Store
+

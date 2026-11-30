@@ -1,0 +1,28 @@
+{
+  "severity": "ERROR",
+  "event_type": "EMPTY_DATA_ROWS",
+  "message": "File 'transactions_20260604.csv' contains header only with 0 data rows.",
+  "dag_id": "daily_transaction_pipeline",
+  "run_id": "backfill__2026-06-03T16:30:00+00:00",
+  "task_id": "discover_and_validate_files",
+  "batch_date": "2026-06-04",
+  "try_number": 1,
+  "file_path": "/opt/airflow/airflow_fail/transactions_20260604.csv",
+  "file_size_bytes": 67,
+  "details": {
+    "execution_mode": "backfill",
+    "source_file": "transactions_20260604.csv",
+    "schema_columns": [
+      "transaction_id",
+      "customer_id",
+      "transaction_time",
+      "amount",
+      "status",
+      "currency"
+    ],
+    "archived_to": "/opt/airflow/airflow_fail/transactions_20260604.csv"
+  },
+  "log_url": "http://localhost:8080/dags/daily_transaction_pipeline/grid?dag_run_id=backfill__2026-06-03T16%3A30%3A00%2B00%3A00&task_id=discover_and_validate_files&base_date=2026-06-03T16%3A30%3A00%2B0000&tab=logs",
+  "alert_id": "22b6de91-fa5e-40c9-9099-5ad3ef082016",
+  "timestamp_utc8": "2026-11-30T01:29:33+08:00"
+}

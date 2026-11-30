@@ -1,0 +1,127 @@
+name: cathay-de-pipeline
+
+x-airflow-common: &airflow-common
+  build:
+    context: ./airflow
+    dockerfile: Dockerfile
+  image: cathay-de-airflow:2.10.5-py311
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:-airflow}@airflow-postgres/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__CORE__FERNET_KEY: ""
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Taipei
+    AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: Asia/Taipei
+    AIRFLOW__WEBSERVER__SECRET_KEY: cathay-de-assignment-local-secret
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+    PYTHONPATH: /opt/airflow/src:/opt/airflow
+    DUCKDB_PATH: /opt/airflow/data/warehouse/warehouse.duckdb
+    WAREHOUSE_INIT_DIR: /opt/airflow/warehouse/init
+    DBT_BIN: /opt/dbt-venv/bin/dbt
+    DBT_PROJECT_DIR: /opt/airflow/dbt
+    DBT_PROFILES_DIR: /opt/airflow/dbt
+    AIRFLOW_INPUT_DIR: /opt/airflow/airflow_input
+    AIRFLOW_SUCCESS_DIR: /opt/airflow/airflow_success
+    AIRFLOW_FAIL_DIR: /opt/airflow/airflow_fail
+    OUTPUT_DIR: /opt/airflow/output
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/src:/opt/airflow/src
+    - ./airflow/airflow_input:/opt/airflow/airflow_input
+    - ./airflow/airflow_success:/opt/airflow/airflow_success
+    - ./airflow/airflow_fail:/opt/airflow/airflow_fail
+    - ./airflow/logs:/opt/airflow/logs
+    - ./dbt:/opt/airflow/dbt
+    - ./warehouse:/opt/airflow/warehouse
+    - ./data:/opt/airflow/data
+    - ./output:/opt/airflow/output
+    - ./sample_data:/opt/airflow/sample_data:ro
+  user: "${AIRFLOW_UID:-50000}:0"
+
+services:
+  airflow-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${AIRFLOW_DB_USER:-airflow}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:-airflow}
+      POSTGRES_DB: ${AIRFLOW_DB_NAME:-airflow}
+    volumes:
+      - airflow-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${AIRFLOW_DB_USER:-airflow}"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username "${AIRFLOW_ADMIN_USER:-airflow}" \
+          --password "${AIRFLOW_ADMIN_PASSWORD:-airflow}" \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email "${AIRFLOW_ADMIN_EMAIL:-admin@example.com}" || true
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+    restart: "no"
+
+  warehouse-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - python /opt/airflow/warehouse/init_warehouse.py
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      warehouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      warehouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  airflow-postgres-data:

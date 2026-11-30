@@ -1,0 +1,31 @@
+{
+  "severity": "WARNING",
+  "event_type": "QUARANTINED_TRANSACTIONS",
+  "message": "Quarantined 1 anomalous transaction row(s) in transactions_20260602.csv: {'MISSING_OR_INVALID_AMOUNT': 1}",
+  "dag_id": "daily_transaction_pipeline",
+  "run_id": "backfill__2026-06-01T16:30:00+00:00",
+  "task_id": "export_and_archive",
+  "batch_date": "2026-06-02",
+  "try_number": 1,
+  "file_path": "/opt/airflow/airflow_input/transactions_20260602.csv",
+  "file_size_bytes": 336,
+  "details": {
+    "source_file": "transactions_20260602.csv",
+    "quarantined_row_count": 1,
+    "error_breakdown": {
+      "MISSING_OR_INVALID_AMOUNT": 1
+    },
+    "records": [
+      {
+        "source_row_num": 2,
+        "transaction_id": "TXN0008",
+        "error_code": "MISSING_OR_INVALID_AMOUNT",
+        "error_detail": "Missing or non-numeric amount: ",
+        "raw_payload": "{\"transaction_id\": \"TXN0008\", \"customer_id\": \"C006\", \"transaction_time\": \"2026-06-02 09:00:00\", \"amount\": \"\", \"status\": \"SUCCESS\"}"
+      }
+    ]
+  },
+  "log_url": "http://localhost:8080/dags/daily_transaction_pipeline/grid?dag_run_id=backfill__2026-06-01T16%3A30%3A00%2B00%3A00&task_id=export_and_archive&base_date=2026-06-01T16%3A30%3A00%2B0000&tab=logs",
+  "alert_id": "e54253b6-e31f-48da-bb11-02cd948f0ba1",
+  "timestamp_utc8": "2026-11-30T01:29:18+08:00"
+}

@@ -1,0 +1,8 @@
+cathay_transactions:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/warehouse/warehouse.duckdb') }}"
+      schema: analytics
+      threads: 1

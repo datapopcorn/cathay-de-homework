@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: "Typed and standardized staging view over raw.transactions. Applies safe casting (TRY_STRPTIME / TRY_CAST), defaults missing currency to UNKNOWN, and classifies valid vs anomalous rows."
+    columns:
+      - name: batch_date
+        description: "Batch delivery date (YYYY-MM-DD)."
+        data_tests:
+          - not_null
+      - name: source_file
+        description: "Source CSV filename."
+        data_tests:
+          - not_null
+      - name: source_row_num
+        description: "1-based data row number inside the source CSV."
+        data_tests:
+          - not_null
+      - name: currency
+        description: "Normalized currency code; missing values default to UNKNOWN."
+        data_tests:
+          - not_null
+      - name: is_valid
+        description: "TRUE if the row passes all business/type checks, FALSE if routed to quarantine."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [true, false]
+              quote: false
+
+  - name: stg_transactions_history
+    description: "Append-only historical audit log preserving every staged batch snapshot with Airflow run_id and loaded_at timestamp."
+    columns:
+      - name: run_id
+        description: "Airflow DAG run_id (or manual_cli) that produced this staging snapshot."
+        data_tests:
+          - not_null
+      - name: loaded_at
+        description: "UTC/session timestamp when this staging snapshot was appended."
+        data_tests:
+          - not_null
+      - name: batch_date
+        description: "Batch delivery date."
+        data_tests:
+          - not_null
+      - name: is_valid
+        description: "Validation outcome at staging time."
+        data_tests:
+          - not_null
+
