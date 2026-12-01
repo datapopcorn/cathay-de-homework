@@ -1,6 +1,6 @@
 # Environment & secrets
 .env
-
+image
 # Python
 __pycache__/
 *.py[cod]
@@ -25,3 +25,5 @@ dbt/.user.yml
 # OS
 .DS_Store
 
+# docs
+docs/

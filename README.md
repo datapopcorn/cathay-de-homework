@@ -17,7 +17,7 @@
 
 ### 1.1 系統架構圖
 
-![1795964855711](image/README/1795964855711.png)
+![系統架構圖](image/README/system-architecture.png)
 
 ### 1.2 服務與技術選型依據
 
@@ -25,7 +25,7 @@
 | ---------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **排程編排**                 | **Apache Airflow `2.10.5` (`LocalExecutor`)**                          | 符合題目 Airflow 2.x 與 Python 3.10+ 規範；相較 `CeleryExecutor` 不需額外維運 Redis/Worker，輕量好重現，同時支援完整 Backfill、Rerun、Timetable 與 `on_failure_callback`。所有 Airflow 服務共用單一 `airflow/Dockerfile`，確保 Webserver、Scheduler 與 Task 依賴 100% 一致。                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Airflow Metadata DB**      | **獨立 `airflow-postgres`（PostgreSQL 16）**                             | 專責存放 Airflow 排程狀態、Task Instance 與 DAG Run 等高頻 OLTP Metadata（`LocalExecutor` 必備），與分析用的 DuckDB Warehouse 實體分離，各自獨立管理連線、資源與備份生命週期。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **資料倉儲引擎**             | **DuckDB `1.1.3`**（`data/warehouse/warehouse.duckdb`）                | 單檔零維運的列式 OLAP 資料庫，具備向量化查詢與 Row Groups + Zone Maps 自動裁減，原生支援精確 `DECIMAL(18, 2)`、`TRY_STRPTIME` 與 `QUALIFY` 語法，極適合本機一鍵重現並與 dbt 無縫整合；針對單寫入鎖（single-writer lock）特性，搭配 Airflow `max_active_runs=1` 確保併發安全。 |
+| **資料倉儲引擎**             | **DuckDB `1.1.3`**（`data/warehouse/warehouse.duckdb`）                | 單檔零維運的列式 OLAP 資料庫，具備向量化查詢與 Row Groups + Zone Maps 自動裁減，原生支援精確 `DECIMAL(18, 2)`、`TRY_STRPTIME` 與 `QUALIFY` 語法，極適合本機一鍵重現並與 dbt 無縫整合；針對單寫入鎖（single-writer lock）特性，搭配 Airflow `max_active_runs=1` 確保併發安全。                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **轉換建模與測試**           | **dbt (`dbt-core 1.9.2` + `dbt-duckdb 1.9.2`，以 `dbt build` 執行)** | 將所有列級轉型、異常分流、去重、回溯重算與資料契約測試宣告式集中於 SQL（Single Source of Truth），並可透過 **`dbt docs` 自動生成互動式資料字典與完整資料血緣（Data Lineage）**。**為什麼正式排程選 `dbt build` 而非 `dbt run` + `dbt test`**：`dbt build` 嚴格按血緣「建完一層立即測該層」（`source` → `stg` → `mart`），只要上游契約測試失敗即立刻熔斷 SKIP 下游，防止髒資料寫入下游 Mart；全部通過後才由 `export_and_archive` 對外發布 `output/*.csv`（對齊 WAP 精神）。**工程隔離**：裝在獨立 `/opt/dbt-venv` 並鎖定與 Airflow 相同的 `duckdb==1.1.3`，徹底避開與 Airflow 2.10 依賴衝突及儲存格式相容性問題。                           |
 | **Warehouse DDL 獨立初始化** | **獨立 `warehouse/` 目錄 + `warehouse-init` 服務**                     | 遵循職責分離（Separation of Concerns）：Raw / Ops 建表 DDL 集中於 `warehouse/init/001_init_schema.sql`，於部署初始化階段執行，Airflow 排程 Task 僅執行純 DML，不將 DDL 混入業務程式碼。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **未來上雲擴展性**           | **dbt `profiles.yml` 可攜式切換 & Partition 規劃**                       | 正式上雲時僅需將 `dbt/profiles.yml` 切換為 BigQuery / Snowflake  等雲端數倉，即可海量資料處理，SQL 模型與測試邏輯幾乎無須改寫。**實體分區與叢集規劃**（本機 DuckDB 無 `PARTITION BY` 語法，故以強型別 `DATE` 欄位預先對齊上雲設計）：① `fct_transactions` 採 `PARTITION BY transaction_date` + `CLUSTER BY (transaction_id, status, currency)`；② `mart_daily_summary` 採 `PARTITION BY transaction_date` + `CLUSTER BY (currency)` 並可搭配 BigQuery `insert_overwrite` 原子覆寫日期分區；③ `stg_transactions_history` 與 `mart_quarantine_transactions` 採 `PARTITION BY batch_date` 並設定 Partition Expiration（如 90～365 天）控管儲存成本。 |
@@ -282,7 +282,6 @@ cat output/quarantine_transactions.csv
 
 > **Day 2 Output 截圖**
 
-
 ![1795971093081](image/README/1795971093081.png)
 
 - daily_summary.csv
@@ -323,7 +322,6 @@ cat output/quarantine_transactions.csv
 
 > **Day 3 Output 截圖**
 
-
 ![1795971511174](image/README/1795971511174.png)
 
 - daily_summary.csv
@@ -363,7 +361,6 @@ cat output/pipeline_runs.csv
 - **預期觀察**：67 B 但 0 筆資料列 → 判定 **`FAILED`（`EMPTY_DATA_ROWS`）**、搬移至 `airflow_fail/`、觸發 `ERROR` 告警，既有 `daily_summary.csv` 與 `transactions.csv` 不受影響。
 
 > **Day 4 Output / Alert 截圖**
-
 
 ![1795972184430](image/README/1795972184430.png)
 
@@ -406,7 +403,6 @@ cat output/pipeline_runs.csv
 - **預期觀察**：5 B `< 50 B` → 判定 **`FAILED`（`FILE_SIZE_TOO_SMALL`）**、搬移至 `airflow_fail/`、觸發 `ERROR` 告警，既有彙總不受影響。
 
 > **Day 5 Output / Alert 截圖**
-
 
 ![1795972511504](image/README/1795972511504.png)
 
@@ -480,7 +476,6 @@ cat output/pipeline_runs.csv
 
 > **Backfill（`06/01` ~ `06/05`）驗證截圖**
 
-
 ![1795973316392](image/README/1795973316392.png)
 
 ![1795973501222](image/README/1795973501222.png)
@@ -520,7 +515,6 @@ cat output/pipeline_runs.csv
   3. `pipeline_runs.csv`：保留原本 `backfill` 與本次 `manual_single_date` 兩次執行紀錄，且檔案再次歸檔至 `airflow_success/`。
 
 > **Rerun（`2026-06-02`）驗證截圖**
-
 
 ![1795974706602](image/README/1795974706602.png)
 
